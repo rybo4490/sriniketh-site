@@ -98,13 +98,17 @@
       var r = grid[st][0], c = grid[st][1];
       var g = document.createElementNS(svgNS, 'g'); g.setAttribute('data-st', st);
       var rect = document.createElementNS(svgNS, 'rect');
-      rect.setAttribute('x', c * step); rect.setAttribute('y', r * step); rect.setAttribute('width', size); rect.setAttribute('height', size); rect.setAttribute('rx', 7); rect.setAttribute('class', 'tile');
+      rect.setAttribute('x', c * step); rect.setAttribute('y', r * step); rect.setAttribute('width', size); rect.setAttribute('height', size); rect.setAttribute('rx', 4); rect.setAttribute('class', 'tile');
       var txt = document.createElementNS(svgNS, 'text');
       txt.setAttribute('x', c * step + size / 2); txt.setAttribute('y', r * step + size / 2 + 4); txt.setAttribute('text-anchor', 'middle'); txt.setAttribute('class', 'code'); txt.textContent = st;
       var title = document.createElementNS(svgNS, 'title'); g.appendChild(title);
       g.appendChild(rect); g.appendChild(txt); svg.appendChild(g); tiles[st] = { g: g, rect: rect, title: title };
       g.addEventListener('mouseenter', function () { hoverEl.textContent = title.textContent; });
       g.addEventListener('mouseleave', function () { hoverEl.textContent = ''; });
+      g.addEventListener('pointerdown',()=>{hoverEl.textContent=title.textContent;});
+      g.addEventListener('focus',()=>{hoverEl.textContent=title.textContent;});
+      g.addEventListener('blur',()=>{hoverEl.textContent='';});
+      g.setAttribute('tabindex','0');
     });
     }
 
@@ -132,6 +136,7 @@
         tiles[st].rect.style.fill = on ? colorFor(layer, d) : '';
         var extra = layer.extra && layer.extra[st] ? ' · ' + layer.extra[st] : '';
         tiles[st].title.textContent = names[st] + (d ? ' · ' + fmt(d) + extra : (layer.tiles ? ' · control, never removed broadcast advertising' : ' · not adopted in this window'));
+        tiles[st].g.setAttribute('aria-label',tiles[st].title.textContent);
         if (on) n++;
       });
       countEl.textContent = n + (layer.tiles ? (n === 1 ? ' country' : ' countries') : (n === 1 ? ' state' : ' states'));
@@ -141,7 +146,7 @@
       noteEl.textContent = layer.note;
     }
     var scrub = host.querySelector('.scrub');
-    function show(layerKey, m) { render(layerKey, m); yearEl.textContent = String(Math.floor((m - 1) / 12)); if (scrub) scrub.value = m; }
+    function show(layerKey, m) { render(layerKey, m); yearEl.textContent = MONTHS[(m-1)%12]+' '+Math.floor((m - 1) / 12); if (scrub) scrub.value = m; }
     function play(layerKey) {
       clearInterval(timer);
       var layer = LAYERS[layerKey];

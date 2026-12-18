@@ -96,8 +96,8 @@
 
     function frame(ts) {
       requestAnimationFrame(frame);
-      if (!onScreen || document.hidden) return;
-      if (ts - last < (reduce ? 1000 : 35) && !drag) return;
+      if ((!onScreen&&!expanded()) || document.hidden) return;
+      if (ts - last < (reduce && !pan ? 1000 : 35) && !drag) return;
       draw(ts);
     }
     function draw(ts) {
@@ -166,7 +166,105 @@
     ];
     var duck = THINGS[6], hot = null, ptr = null, tipTimer = null;
     duck.px = null; duck.dir = 1; duck.ph = 0; duck.wait = 1; duck.goal = null; duck.moving = false;
-    var tip = document.createElement('a'); tip.className = 'sky-tip'; tip.hidden = true; cv.parentNode.appendChild(tip);
+    const band=cv.parentNode, ports=THINGS.filter(o=>o.href);
+    const labels=['Cigarette ads','Gambling','Vice regulation','AI & dating','Dobbs'];
+    const initialView=window.innerWidth<510?.2:.5;
+    let camera=initialView, goal=initialView, berth=null, lakeX=initialView, lakeY=.58, cruise=0, manual=null, pan=null, moved=false, userTime=0;
+    const expanded=()=>band.classList.contains('wide-world');
+    const span=()=>Math.max(W,expanded()?Math.max(1750,W*1.68):W<510?W*2.5:W<836?W*5/3:W);
+    const extent=()=>.5-W/(2*span());
+    const limit=v=>Math.max(.5-extent(),Math.min(.5+extent(),v));
+    const xpos=f=>W*.5+(f-camera)*span();
+    const unit=()=>Math.max(.83,Math.min(H/343,span()/1125,expanded()?2.18:1.4));
+    const sea=()=>H*(expanded()?.685:.721);
+    let lastPoint=null;
+    cv.addEventListener('pointermove',e=>{
+      if(e.pointerType!=='mouse'||pan||drag)return;
+      const rect=cv.getBoundingClientRect();
+      if(e.clientY-rect.top>sea()&&(!lastPoint||Math.abs(lastPoint-e.clientX)>4)){
+        lastPoint=e.clientX;navigate(e);
+      }
+    });
+    const bar=document.createElement('nav');bar.className='destinations';bar.setAttribute('aria-label','Research on the lake');band.appendChild(bar);
+    const tools=document.createElement('div');tools.className='lake-tools';band.appendChild(tools);
+    function tool(text,title,run){
+      const b=document.createElement('button');b.type='button';b.textContent=text;b.title=title;b.setAttribute('aria-label',title);
+      b.addEventListener('click',run);tools.appendChild(b);return b;
+    }
+    function voyage(o,center){
+      berth=o;manual=null;userTime=performance.now();hot=o;
+      if(center)goal=limit(o.fx);
+      if(reduce){camera=goal;lakeX=o.fx;draw(performance.now());}
+    }
+    function sail(d){
+      const idx=berth?ports.indexOf(berth):d>0?Math.floor((camera-.1)*5+.0001):Math.ceil((camera-.1)*5-.0001);
+      voyage(ports[(idx+d+5)%5],true);
+    }
+    const prev=tool('‹','Previous project',()=>sail(-1)),next=tool('›','Next project',()=>sail(1));
+    const expand=tool('Explore lake','Explore lake',()=>{
+      const on=band.classList.toggle('wide-world');
+      expand.textContent=on?'Exit lake':'Explore lake';expand.setAttribute('aria-expanded',String(on));expand.setAttribute('aria-label',expand.textContent);
+      document.documentElement.classList.toggle('lake-open',on);
+      for(const el of document.querySelectorAll('body > header,body > main,body > footer'))el.inert=on;
+      if(chip){chip.remove();chip=null;}
+      size();camera=goal=limit(berth?berth.fx:camera);draw(performance.now());
+    });
+    expand.setAttribute('aria-expanded','false');
+    document.addEventListener('keydown',e=>{
+      if(!expanded()&&!band.contains(e.target))return;
+      if(e.key==='Escape'&&expanded()){expand.click();expand.focus();}
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();sail(e.key==='ArrowLeft'?-1:1);}
+    });
+    ports.forEach((o,j)=>{
+      o.fx=.1+.2*j;
+      const a=document.createElement('a');a.href=o.href;a.className='lake-port';
+      a.setAttribute('aria-label',o.t);a.title=o.t;
+      const name=document.createElement('span');name.textContent=labels[j];a.appendChild(name);
+      bar.appendChild(a);o.node=a;
+      a.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!pan)voyage(o,false);});
+      a.addEventListener('focus',()=>{if(a.matches(':focus-visible'))voyage(o,true);});
+      a.addEventListener('click',e=>{
+        if(moved){e.preventDefault();return;}
+        if(window.siteTrack)window.siteTrack('sky_thing',{thing:o.k});
+      });
+    });
+    function layoutPorts(level,scale){
+      const heights=[66,46,55,38,46];
+      ports.forEach((o,i)=>{
+        const x=xpos(o.fx),y=level-heights[i]*scale-45;
+        o.bx=x;o.by=level;o.u=scale;o.h=heights[i];o.w=104;
+        const a=o.node;
+        a.style.transform='translate3d('+Math.round(x-76)+'px,'+Math.round(y)+'px,0)';
+        a.style.height=Math.round(level-y+6)+'px';
+        a.style.pointerEvents=(x<-4||x>W+4)?'none':'auto';
+        a.classList.toggle('arrived',!!berth&&berth===o&&Math.abs(lakeX-o.fx)<.024);
+        a.classList.toggle('sailing',berth===o);
+      });
+    }
+    function navigate(e){
+      const rect=cv.getBoundingClientRect(),p={x:e.clientX-rect.left,y:e.clientY-rect.top};
+      manual=Math.max(.04,Math.min(.96,camera+(p.x-W*.5)/span()));berth=null;userTime=performance.now();
+    }
+    band.addEventListener('pointerdown',e=>{
+      moved=false;
+      if(drag||e.target.closest('button,.wx-pick')||e.button!==0)return;
+      pan={x:e.clientX,y:e.clientY,c:camera,id:e.pointerId};
+    });
+    band.addEventListener('pointermove',e=>{
+      if(!pan||pan.id!==e.pointerId||drag)return;
+      const dx=e.clientX-pan.x,dy=e.clientY-pan.y;
+      if(!moved&&(Math.abs(dx)<7||Math.abs(dy)>Math.abs(dx)))return;
+      moved=true;
+      if(!band.hasPointerCapture(e.pointerId))band.setPointerCapture(e.pointerId);
+      if(extent()>.001){camera=goal=limit(pan.c-dx/span());berth=null;manual=camera;}
+      else navigate(e);
+      userTime=performance.now();
+    });
+    band.addEventListener('pointerup',e=>{
+      if(pan&&!moved&&e.target===cv&&e.clientY-cv.getBoundingClientRect().top>sea()-10)navigate(e);
+      pan=null;setTimeout(()=>moved=false,200);
+    });
+    band.addEventListener('pointercancel',()=>{pan=null;moved=false;});
     const mirror=document.createElement('canvas'),mirrorCtx=mirror.getContext('2d');
     let landscape=[], active=false, wanted='', pending=null, worker, stopped=false;
     function requestTerrain(night,dusk,sx) {
@@ -202,37 +300,42 @@
       ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
     }
     function shore(time,dt,night,dusk,sun,moon){
-      const level=H*.778, clock=reduce?0:time, lamp=night+dusk*.65;
-      const u=Math.min(1.6,Math.max(.56,W/950)), rr=rng(1145);
-      if(landscape.length)ctx.drawImage(landscape[1],0,0,W,H);
-      else {
-        for(let l=0;l<3;l++){
-          ctx.fillStyle=rgb(mix([95-26*l,120-27*l,136-26*l],[6,15,27],night));
-          hillPath(l,H*(.61+.07*l),H*.06,l*3);ctx.fill();
-        }
+      camera=limit(camera);goal=limit(goal);
+      camera+= (goal-camera)*(reduce?1:1-Math.exp(-7*dt));
+      const level=sea(),clock=reduce?0:time,u=unit(),rr=rng(1145);
+      const shift=(camera-.5)*.29;
+      if(landscape.length)ctx.drawImage(landscape[1],0,0,landscape[1].width,landscape[1].height*.778,(-.12-shift)*W,0,1.24*W,level);
+      else for(let l=0;l<3;l++){
+        ctx.fillStyle=rgb(mix([95-26*l,120-27*l,136-26*l],[6,15,27],night));hillPath(l,H*(.54+.07*l),H*.06,l*3);ctx.fill();
       }
-      // Small waterfront buildings follow the research links, with reflections below.
-      const bank=mix([22,39,44],[4,10,16],night);
-      ctx.fillStyle=rgb(bank);ctx.fillRect(0,level-2,W,4);
-      for (let n=0;n<6;n++){
-        const o=THINGS[n],x=W*o.fx;
-        o.bx=x;o.by=level;o.u=1;o.h=Math.max(34,27*u);o.w=Math.min(W*.116,68*u);
-        ctx.save();ctx.translate(x,level);ctx.scale(u,u);
-        for(let j=0;j<7;j++){
-          const px=j===6?0:rr()*48-24,w=3+rr()*7,h=j===6?10+4*(n%3):2+rr()*6;
-          ctx.fillStyle=rgb(mix([105,99,84],bank,.34+rr()*.48));ctx.fillRect(px-w/2,-h,w,h);
-          ctx.fillStyle=rgb(bank);ctx.fillRect(px-w/2,-h,w*.28,h);
-          ctx.beginPath();ctx.moveTo(px-w*.65,-h);ctx.lineTo(px+(n%2?.08:-.11)*w,-h-w*(j===6?.85:.44));ctx.lineTo(px+w*.65,-h);ctx.fill();
-          if(j===6){ctx.fillRect(px-.35,-h-w, .7, w);}
-          for(let wy=1;wy<h-1;wy+=2.7)for(let wx=0;wx<w*.38;wx+=2.5){
-            ctx.fillStyle=rgb(mix([227,202,156],[255,209,129],night),.28+rr()*.72);
-            ctx.fillRect(px+wx,wy-h,1,1.5);
-          }
-          if(lamp>.1)glow(px,-h*.5,6,'rgba(255,184,98,'+lamp*.33+')');
+      // Distant birds cross the valley above the far bank.
+      if(night<.65&&WX.gloom<.6){
+        ctx.save();ctx.globalAlpha=(1-night)*.72;ctx.strokeStyle='#18323b';ctx.lineWidth=Math.max(.85,H*.0022);
+        const lead=((clock*.019+.46)%1.24-.12)*W,baseY=H*(.37+.023*Math.sin(clock*.61));
+        for(let j=0;j<5;j++){
+          const x=lead-j*15,y=baseY+(j%2?-1:1)*j*4;
+          const beat=Math.sin(clock*4+j*1.5)*2.5,wing=H*.012;
+          ctx.beginPath();ctx.moveTo(x-wing,y+beat);ctx.quadraticCurveTo(x-2,y-2,x,y);ctx.quadraticCurveTo(x+2,y-2,x+wing,y+beat);ctx.stroke();
         }
         ctx.restore();
-        if(o===hot)glow(x,level-9*u,28,'rgba(255,211,137,.68)');
       }
+      const bank=mix([22,39,44],[4,10,16],night);
+      ctx.fillStyle=rgb(bank);ctx.fillRect(0,level-2,W,4);
+      layoutPorts(level,u);
+      // Smaller houses between the stops provide scale along the shoreline.
+      for(let j=0;j<160;j++){
+        const f=rr(),x=xpos(f),w=(2+rr()*6)*u,h=(1+rr()*4)*u;
+        if(x<-20||x>W+20||Math.abs(f*5-Math.round(f*5))>.21)continue;
+        ctx.fillStyle=rgb(mix([124,115,92],bank,.36+rr()*.38));ctx.fillRect(x,level-h,w,h);
+        ctx.fillStyle=rgb(bank);ctx.beginPath();ctx.moveTo(x-1,level-h);ctx.lineTo(x+w*.5,level-h-w*.4);ctx.lineTo(x+w+1,level-h);ctx.fill();
+        ctx.fillStyle=rgb([255,213,148],.22+night*.75);ctx.fillRect(x+w*.4,level-h*.66,u,u);
+      }
+      ports.forEach((o,j)=>{
+        if(o.bx<-160||o.bx>W+160)return;
+        if(landscape[4])ctx.drawImage(landscape[4],480*j,0,480,400,o.bx-60*u,level-77.5*u,120*u,100*u);
+        if(o===berth||night>.1)glow(o.bx,level-7*u,29*u,'rgba(255,183,95,'+(o===berth?.43:.22*night)+')');
+        if(j===0)glow(o.bx+14*u,level-66*u,6*u,'rgba(255,63,34,'+(reduce?.6:.43+.34*Math.sin(clock*3))+')');
+      });
       // Reflections sample the actual illuminated shoreline at the current time.
       const line=Math.round(level*dpr), rows=cv.height-line;
       if(mirror.width!==cv.width || mirror.height!==line){mirror.width=cv.width;mirror.height=line;}
@@ -242,7 +345,7 @@
         let f=y/rows, a=(.7+f*3.9)*(1+WX.wind*.015);
         let ofs=a*(Math.sin(y*.39+clock*2.8)+Math.sin(y*7.47-clock*1.7));
         let sy=Math.max(0,Math.min(line-2,line-2-Math.round(y*1.35+ofs*1.74+Math.sin(y*193.21+clock)*4)));
-        ctx.drawImage(mirror,0,sy,cv.width,2,ofs-16,line+y,cv.width+32,2);
+        ctx.drawImage(mirror,0,sy,cv.width,2,ofs-18,line+y,cv.width+36,2);
       }
       ctx.restore();
       let lake=ctx.createLinearGradient(0,level,0,H);
@@ -257,12 +360,26 @@
         ctx.fillRect(x,y,.55+rr()*f*12,.25+rr()*.59);
       }
       ctx.globalAlpha=1;
-      // A small drake swimming toward the pointer, with a two-sided wake.
-      const aim=ptr?Math.min(W*.91,Math.max(W*.09,ptr.x)):W*(.48+.12*Math.sin(clock*.084));
-      if(duck.px===null || reduce)duck.px=.48*W;
-      if(Math.abs(aim-duck.px)>2&&!reduce){duck.dir=aim>duck.px?1:-1;duck.px+=duck.dir*dt*Math.min(27,Math.abs(aim-duck.px));}
-      duck.bx=duck.px;duck.by=H*.91;duck.w=42;duck.h=28;duck.u=1;
-      ctx.save();ctx.translate(duck.bx,duck.by+Math.sin(clock*2)*.64);ctx.scale(duck.dir*u,u);
+      // Quays and the duck share world coordinates, even during a pan.
+      if(landscape[4])ports.forEach((o,j)=>{
+        ctx.drawImage(landscape[4],480*j,310,480,90,o.bx-60*u,level,120*u,22.5*u);
+      });
+      if(!reduce&&!pan&&!bar.querySelector('a:hover,a:focus-visible')&&performance.now()-userTime>8500){
+        const visible=ports.filter(o=>o.bx>34&&o.bx<W-34);
+        if(visible.length){
+          cruise=(visible.indexOf(berth)+1)%visible.length;voyage(visible[cruise],false);
+        }
+      }
+      const aim=berth?berth.fx:manual??initialView;
+      const dx=(aim-lakeX)*span(),xvel=Math.min(span()*.47,Math.abs(dx)*3.6);
+      if(Math.abs(dx)>.3)duck.dir=dx>0?1:-1;
+      if(!reduce)lakeX+=Math.sign(dx)*Math.min(Math.abs(dx),xvel*dt)/span();
+      lakeX=Math.max(camera-.426*W/span(),Math.min(camera+.426*W/span(),lakeX));
+      const depth=berth?.31+.29*clamp(Math.abs(dx)/(span()*.14)):.58;
+      lakeY+=(depth-lakeY)*(reduce?1:1-Math.exp(-3*dt));
+      duck.bx=xpos(lakeX);duck.by=level+(H-level)*lakeY;duck.w=42;duck.h=28;duck.u=1;
+      ctx.save();ctx.translate(duck.bx,duck.by+Math.sin(clock*2)*.72);
+      const body=Math.max(1.38,u*1.65)*(.89+lakeY*.24);ctx.scale(duck.dir*body,body);
       ctx.lineWidth=.65;
       for(let k=0;k<9;k++){
         ctx.strokeStyle=rgb([224,235,221],.48-k*.048);
@@ -271,30 +388,22 @@
       function oval(x,y,w,h,angle,c){ctx.fillStyle=rgb(mix(c,[5,12,19],night*.85));ctx.beginPath();ctx.ellipse(x,y,w,h,angle,0,Math.PI*2);ctx.fill();}
       oval(-1,1.4,10,1.6,0,[14,38,36]);oval(-7,-3,5,1,.32,[24,34,33]);oval(0,-2.7,9,3,0,[158,142,119]);oval(5,-4,3.8,3.7,-.5,[98,54,31]);oval(-2,-3.8,6.8,1.5,0,[65,72,71]);oval(5.3,-6,2.9,1,0,[252,241,212]);oval(6,-8,3.2,3.2,0,[15,56,45]);oval(10,-7.4,2.6,.78,.1,[213,159,53]);oval(7,-8.6,.48,.48,0,[0,0,0]);
       ctx.restore();
-      if(landscape.length)ctx.drawImage(landscape[2],0,0,W,H);
+      if(landscape.length)ctx.drawImage(landscape[2],-W*.032,0,1.064*W,H);
     }
 
     function clamp2(v, a, b) { return Math.max(a, Math.min(b, v)); }
-    function thingAt(p) { for (var n = THINGS.length - 1; n >= 0; n--) { var o = THINGS[n]; if (o.bx === undefined) continue; if (Math.abs(p.x - o.bx) < o.w * o.u / 2 + 4 && p.y < o.by + 4 && p.y > o.by - o.h * o.u - 4) return o; } return null; }
-    function showTip(o) {
-      clearTimeout(tipTimer); if (!o) { tipTimer = setTimeout(function () { if (!tip.matches(':hover')) { tip.hidden = true; hot = null; } }, 260); return; }
-      if (hot !== o) { hot = o; tip.innerHTML = '<b></b>' + (o.d ? '<span></span>' : ''); tip.firstChild.textContent = o.t; if (o.d) tip.children[1].textContent = o.d; if (o.href) tip.setAttribute('href', o.href); else tip.removeAttribute('href'); if (window.siteTrack) window.siteTrack('sky_thing', { thing: o.k }); }
-      tip.hidden = false; tip.style.left = clamp2(o.bx, 128, Math.max(128, W - 128)) + 'px'; tip.style.top = (o.by - o.h * o.u - 8) + 'px';
-    }
-    tip.addEventListener('pointerleave', function () { showTip(null); });
     var chip = document.createElement('span'); chip.className = 'cue cue-sky'; chip.setAttribute('aria-hidden', 'true'); cv.parentNode.appendChild(chip);
-    function placeChip() { if (!chip) return; var o = cv._sun || cv._moon; if (!o) { chip.style.opacity = 0; return; } chip.style.opacity = ''; chip.textContent = cv._sun ? 'Drag the sun' : 'Drag the moon'; chip.style.left = clamp2(o.x, 70, Math.max(70, W - 70)) + 'px'; chip.style.top = (o.y + o.r + 14) + 'px'; }
+    function placeChip() { if (!chip) return; var o = cv._sun || cv._moon; if (!o) { chip.style.opacity = 0; return; } chip.style.opacity = ''; chip.textContent = cv._sun ? 'Drag the sun' : 'Drag the moon'; chip.style.left = clamp2(o.x, 70, Math.max(70, W - 70)) + 'px'; chip.style.top = (o.y + o.r + 9) + 'px'; if(o.y>H*.39 || W<520)chip.style.opacity='0'; }
 
     function pos(e) { var b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
-    function hit(e) { var p = pos(e), best = null, th = thingAt(p); [['sun', cv._sun], ['moon', cv._moon]].forEach(function (o) { if (!o[1]) return; var dd = Math.hypot(p.x - o[1].x, p.y - o[1].y); if (dd < (th ? o[1].r : Math.max(30, o[1].r * 1.6))) best = o[0]; }); return best; }
+    function hit(e) { var p = pos(e), best = null, th = null; [['sun', cv._sun], ['moon', cv._moon]].forEach(function (o) { if (!o[1]) return; var dd = Math.hypot(p.x - o[1].x, p.y - o[1].y); if (dd < (th ? o[1].r : Math.max(30, o[1].r * 1.6))) best = o[0]; }); return best; }
     cv.addEventListener('pointermove', function (e) {
       ptr = e.pointerType === 'mouse' ? pos(e) : null;
-      if (!drag) { var h0 = hit(e), o = h0 ? null : thingAt(pos(e)); cv.style.cursor = h0 ? 'grab' : o ? 'pointer' : ''; if (e.pointerType === 'mouse') showTip(o); return; }
+      if (!drag) { var h0 = hit(e), o = false; cv.style.cursor = h0 ? 'grab' : o ? 'pointer' : '';  return; }
       var g = geo(), fx = (pos(e).x / W - .5) / g.span, t = drag === 'sun' ? S.noon + fx * S.dayLen : S.noon + fx * (24 - S.dayLen) - 12;
       S.setOffset(t - S.real()); e.preventDefault();
     });
-    cv.addEventListener('pointerleave', function () { ptr = null; showTip(null); });
-    cv.addEventListener('click', function (e) { if (justDragged) { justDragged = false; return; } if (hit(e)) return; var o = thingAt(pos(e)); if (!o) { showTip(null); return; } if (e.pointerType === 'mouse' || !e.pointerType) { if (o.href) location.href = o.href; else showTip(o); } else showTip(o); });
+    cv.addEventListener('pointerleave', function () { ptr = null; });
     cv.addEventListener('pointerdown', function (e) { var h = hit(e); if (!h) return; drag = h; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; e.preventDefault(); if (chip) { chip.remove(); chip = null; } });
     function end() { if (!drag) return; justDragged = true; setTimeout(function () { justDragged = false; }, 250); if (!dragged && window.siteTrack) { dragged = true; window.siteTrack('sky_drag', { body: drag }); } drag = null; cv.style.cursor = ''; }
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
@@ -305,6 +414,7 @@
     function over() { if (header) header.classList.toggle('over-sky', window.scrollY < cv.clientHeight - header.offsetHeight - 30); }
     window.addEventListener('scroll', over, { passive: true }); over();
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { onScreen = en[0].isIntersecting; }).observe(cv);
+    if(window.ResizeObserver)new ResizeObserver(()=>{if(cv.clientWidth!==W||cv.clientHeight!==H){size();draw(performance.now());}}).observe(cv);
     size(); draw(performance.now()); requestAnimationFrame(frame); window.__skyDraw = function () { draw(performance.now()); }; window.__skyStep = function (n) { for (var q = 0; q < n; q++) draw(Math.max(last, performance.now()) + 33); }; loadWx();
   });
 })();

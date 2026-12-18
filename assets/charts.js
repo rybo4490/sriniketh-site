@@ -266,6 +266,82 @@
 
 
   // multi-line chart. lines: [{label, pts:[{x,y}], cls}], opts: {xLabel, yLabel, xTicks, xFmt, vline, vlineLabel, shade}
+  // Inspect observed values without changing the plotted series or interpolating gaps.
+  function inspectTrend(host,svg,lines,X,Y,opts,m,H){
+    if(!opts.readDate)return;
+    const xs=[...new Set(lines.flatMap(l=>l.pts.map(p=>p.x)))].sort((a,b)=>a-b);
+    if(!xs.length)return;
+    const guide=el('g',{'class':'trace-guide','visibility':'hidden','pointer-events':'none'},svg);
+    const line=el('line',{y1:m.t,y2:H-m.b},guide);
+    const points=lines.map(l=>el('circle',{r:5,'class':l.cls},guide));
+    const box=document.createElement('div');box.className='trace-note';box.hidden=true;host.appendChild(box);
+    svg.tabIndex=0;
+    const original=svg.getAttribute('aria-label');
+    svg.setAttribute('aria-label',original+'. Use left and right arrows to inspect values.');
+    let idx=-1;
+    function read(i){
+      idx=Math.max(0,Math.min(xs.length-1,i));const x=xs[idx],px=X(x);
+      line.setAttribute('x1',px);line.setAttribute('x2',px);
+      const stamp=document.createElement('strong');stamp.textContent=opts.readDate(x);
+      box.replaceChildren(stamp);
+      lines.forEach((l,j)=>{
+        const p=l.pts.find(t=>t.x===x),ok=p&&Number.isFinite(p.y);
+        points[j].setAttribute('visibility',ok?'visible':'hidden');
+        const entry=document.createElement('span');
+        entry.textContent=l.label+' · '+(ok?p.y.toLocaleString('en-US',{maximumFractionDigits:2}):'No observation');
+        box.appendChild(entry);
+        if(ok){points[j].setAttribute('cx',px);points[j].setAttribute('cy',Y(p.y));}
+      });
+      guide.setAttribute('visibility','visible');box.hidden=false;
+      box.style.left=Math.min(host.clientWidth-box.offsetWidth,Math.max(0,px/svg.viewBox.baseVal.width*svg.clientWidth-box.offsetWidth/2))+'px';
+      svg.setAttribute('aria-label',Array.from(box.children,x=>x.textContent).join('. '));
+    }
+    function at(e){
+      const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+      const x=pt.matrixTransform(svg.getScreenCTM().inverse()).x;
+      const i=xs.reduce((best,t,j)=>Math.abs(X(t)-x)<Math.abs(X(xs[best])-x)?j:best,0);
+      if(idx!==i)read(i);
+    }
+    function clear(){
+      guide.setAttribute('visibility','hidden');points.forEach(p=>p.removeAttribute('visibility'));
+      box.hidden=true;idx=-1;svg.setAttribute('aria-label',original);
+    }
+    svg.addEventListener('pointerdown',at);svg.addEventListener('pointermove',at);
+    svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')clear();});
+    svg.addEventListener('blur',clear);
+    svg.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){clear();return;}
+      if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+      e.preventDefault();read(e.key==='Home'?0:e.key==='End'?xs.length-1:idx<0?0:idx+(e.key==='ArrowRight'?1:-1));
+    });
+  }
+  function polishAxes(svg) {
+    const ticks=[...svg.querySelectorAll('text.tick')];
+    const xTicks=ticks.filter(t=>t.getAttribute('text-anchor')==='middle');
+    const events=ticks.filter(t=>!t.hasAttribute('text-anchor'));
+    function layout(){
+      if(!svg.isConnected)return;
+      const W=svg.viewBox.baseVal.width;
+      let prev=-100;
+      xTicks.forEach((t,i)=>{
+        t.style.visibility='visible';
+        const b=t.getBBox();
+        if(b.x<prev+9)t.style.visibility='hidden';
+        else {prev=b.x+b.width;if(prev>W-2)t.setAttribute('text-anchor','end');}
+      });
+      let last=0;
+      for(const label of events){
+        label.setAttribute('text-anchor','start');
+        label.classList.add('event-label');
+        const x=+label.getAttribute('x'),w=label.getComputedTextLength();
+        if(x+w>W-4){label.setAttribute('text-anchor','end');label.setAttribute('dx',-10);}
+        const b=label.getBBox();label.setAttribute('dy',b.x<last+6?21:0);last=b.x+b.width;
+      }
+    }
+    requestAnimationFrame(layout);
+    if(document.fonts)document.fonts.ready.then(layout);
+  }
+
   function lineChart(host, lines, opts) {
     host.innerHTML = '';
     var W = 640, H = 320, m = { t: 18, r: 18, b: 46, l: 54 };
@@ -291,6 +367,8 @@
     var lg = document.createElement('div'); lg.className = 'legend-row';
     lines.forEach(function (l) { var s = document.createElement('span'); s.className = 'lg ' + (l.cls || ''); s.textContent = l.label; lg.appendChild(s); });
     host.appendChild(lg);
+    inspectTrend(host,svg,lines,X,Y,opts,m,H);
+    polishAxes(svg);
     return { X: X, Y: Y, svg: svg };
   }
   var STATE_NAMES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
@@ -442,6 +520,19 @@
     el('path', { d: path(cfg.known), class: 'line l-known', fill: 'none' }, svg);
     cfg.known.forEach(function (p) { if (p.lo !== undefined) el('line', { x1: X(p.x), x2: X(p.x), y1: Y(p.lo), y2: Y(p.hi), class: 'ci known-ci' }, svg); });
     var hint = el('text', { x: (gx0 + X(xmax)) / 2, y: (m.t + H - m.b) / 2, class: 'hint', 'text-anchor': 'middle' }, svg); hint.textContent = cfg.hint || 'Draw your guess here';
+    if(X(xmax)-gx0<180){
+      let parts=hint.textContent.split(' '),end=parts.pop();
+      hint.textContent=parts.join(' ');
+      const tail=el('tspan',{x:hint.getAttribute('x'),dy:'1.14em'},hint);tail.textContent=end;
+    }
+    const id='guess-hatch-'+figName(root);
+    const pattern=el('pattern',{id:id,width:9,height:9,patternUnits:'userSpaceOnUse',patternTransform:'rotate(34)'},el('defs',{},svg));
+    el('path',{d:'M0 0V9',stroke:'var(--accent)','stroke-width':1.4,opacity:.21},pattern);
+    const zone=svg.querySelector('.guess-zone');
+    const hatch=zone.cloneNode();hatch.setAttribute('class','hatch');hatch.setAttribute('fill','url(#'+id+')');zone.after(hatch);
+    const dots=el('g',{'class':'observations'},svg);
+    cfg.known.forEach(p=>el('circle',{cx:X(p.x),cy:Y(p.y),r:3.25},dots));
+    polishAxes(svg);
     var guessPath = el('path', { d: '', class: 'line l-guess', fill: 'none' }, svg);
     var realG = el('g', { class: 'reveal', opacity: 0 }, svg);
     var guess = {}, drawing = false, revealed = false;
@@ -481,13 +572,15 @@
       var rp = el('path', { d: path(real), class: 'line l-real', fill: 'none' }, realG);
       (cfg.extra || []).forEach(function (ex) { el('path', { d: path(ex.pts), class: 'line ' + ex.cls, fill: 'none' }, realG); });
       realG.setAttribute('opacity', 1);
-      var len = rp.getTotalLength(); rp.style.strokeDasharray = len; rp.style.strokeDashoffset = len; rp.getBoundingClientRect(); rp.style.transition = 'stroke-dashoffset 1.2s ease'; rp.style.strokeDashoffset = 0;
+      var len = rp.getTotalLength(); rp.style.strokeDasharray = len; rp.style.strokeDashoffset = len; rp.getBoundingClientRect(); rp.style.transition = window.matchMedia('(prefers-reduced-motion: reduce)').matches?'none':'stroke-dashoffset 1.2s ease'; rp.style.strokeDashoffset = 0;
+      svg.classList.add('answer-visible');
+      cfg.hidden.forEach(p=>el('circle',{cx:X(p.x),cy:Y(p.y),r:3.25,'class':'observed'},realG));
       show.hidden = true; again.hidden = false;
       read.innerHTML = cfg.readout(guess, cfg.hidden);
       if (cfg.extra && cfg.extra.length) { var lg = document.createElement('div'); lg.className = 'legend-row'; [{ label: cfg.realLabel || 'The data', cls: 'l-real' }].concat(cfg.extra.map(function (ex) { return { label: ex.label, cls: ex.cls }; })).concat([{ label: 'Your guess', cls: 'l-guess' }]).forEach(function (l) { var s = document.createElement('span'); s.className = 'lg ' + l.cls; s.textContent = l.label; lg.appendChild(s); }); plot.appendChild(lg); }
     }
     show.addEventListener('click', function () { reveal(); });
-    again.addEventListener('click', function () { track('draw_again', { figure: figName(root) }); stroked = false; guess = {}; revealed = false; realG.setAttribute('opacity', 0); while (realG.firstChild) realG.removeChild(realG.firstChild); redrawGuess(); show.hidden = false; again.hidden = true; read.innerHTML = ''; var lg = plot.querySelector('.legend-row'); if (lg) lg.remove(); });
+    again.addEventListener('click', function () { svg.classList.remove('answer-visible');track('draw_again', { figure: figName(root) }); stroked = false; guess = {}; revealed = false; realG.setAttribute('opacity', 0); while (realG.firstChild) realG.removeChild(realG.firstChild); redrawGuess(); show.hidden = false; again.hidden = true; read.innerHTML = ''; var lg = plot.querySelector('.legend-row'); if (lg) lg.remove(); });
     redrawGuess();
   }
 
@@ -539,7 +632,7 @@
       var block = T.block_month[state.st], bi = block ? months.indexOf(block) : -1;
       var lines = [{ label: name, pts: months.map(function (m, i) { return { x: i, y: mine[i] }; }), cls: 'l-main' }, { label: 'Average of states with no law', pts: months.map(function (m, i) { return { x: i, y: avg[i] }; }), cls: 'l-ref' }];
       var ticks = []; months.forEach(function (m, i) { if (m.slice(5) === '01' || m.slice(5) === '07') ticks.push(i); });
-      lineChart(plot, lines, { xLabel: '', yLabel: 'Google search interest (index)', xTicks: ticks, xFmt: function (i) { return monthLabel(months[i]); }, vline: bi >= 0 ? bi - 0.5 : null, vlineLabel: bi >= 0 ? 'Pornhub leaves, ' + monthLabel(block) : '', ymin: 0, aria: 'Monthly Google search interest in ' + name });
+      lineChart(plot, lines, { readDate: i=>monthLabel(months[i]), xLabel: '', yLabel: 'Google search interest (index)', xTicks: ticks, xFmt: function (i) { return monthLabel(months[i]); }, vline: bi >= 0 ? bi - 0.5 : null, vlineLabel: bi >= 0 ? 'Pornhub leaves, ' + monthLabel(block) : '', ymin: 0, aria: 'Monthly Google search interest in ' + name });
       var what = { vpn: 'searches for VPNs', pornhub: 'searches for Pornhub', porn: 'searches for porn' }[state.kw];
       if (bi >= 12) {
         var k = Math.min(12, months.length - bi), span = k === 12 ? '12 months' : k + ' months';
@@ -563,7 +656,7 @@
     function draw() {
       var s = T.series[state.k], ticks = []; d.forEach(function (x, i) { if (x.slice(8) === '01') ticks.push(i); });
       var ch = lineChart(plot, [{ label: 'Searches for “' + state.k + '”', pts: s.map(function (v, i) { return { x: i, y: v }; }), cls: 'l-main' }],
-        { xLabel: '2022', yLabel: 'Google search interest (index)', xTicks: ticks, xFmt: lab, vline: leak - 0.5, vlineLabel: 'Draft opinion leaked', ymin: 0, yFmt: fmt0, aria: 'Daily Google searches in the United States' });
+        { readDate: i=>new Date(d[i]+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}), xLabel: '2022', yLabel: 'Google search interest (index)', xTicks: ticks, xFmt: lab, vline: leak - 0.5, vlineLabel: 'Draft opinion leaked', ymin: 0, yFmt: fmt0, aria: 'Daily Google searches in the United States' });
       el('line', { x1: ch.X(ruling), x2: ch.X(ruling), y1: 18, y2: 274, class: 'vline' }, ch.svg);
       var t = el('text', { x: ch.X(ruling) + 5, y: 30, class: 'tick' }, ch.svg); t.textContent = 'Court rules';
       var april = s.slice(0, leak).reduce(function (a, v) { return a + v; }, 0) / leak, peak = function (i) { return Math.max.apply(null, s.slice(i, i + 7)) / april; };
@@ -591,6 +684,7 @@
     var bars = [A, B].map(function (name, i) {
       var y = m.t + rowH * i, g = el('g', {}, svg);
       var t = el('text', { x: m.l - 12, y: y + rowH / 2 + 4, class: 'rowlabel', 'text-anchor': 'end' }, g); t.textContent = name;
+      el('rect',{x:m.l,y:y+10,width:W-m.l-m.r,height:rowH-20,rx:4,'class':'bar-track'},g);
       var r = el('rect', { x: m.l, y: y + 10, width: 0, height: rowH - 20, rx: 3, class: 'hbar ' + (i ? 'k2' : 'k0') }, g);
       return { r: r };
     });
@@ -601,10 +695,11 @@
     var i = 0, right = 0, answered = false;
     function animate(vals) {
       var hi = Math.max(vals[0], vals[1]) * 1.08, t0 = null;
-      function step(ts) { if (t0 === null) t0 = ts; var k = Math.min(1, (ts - t0) / 800), e = 1 - Math.pow(1 - k, 3); bars.forEach(function (b, j) { b.r.setAttribute('width', Math.max(1, vals[j] / hi * (W - m.l - m.r) * e)); }); if (k < 1) requestAnimationFrame(step); }
+      function step(ts) { if (t0 === null) t0 = ts; var k = window.matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(1, (ts - t0) / 800), e = 1 - Math.pow(1 - k, 3); bars.forEach(function (b, j) { b.r.setAttribute('width', Math.max(1, vals[j] / hi * (W - m.l - m.r) * e)); }); if (k < 1) requestAnimationFrame(step); }
       requestAnimationFrame(step);
     }
     function show() {
+      box.dataset.round=String(i+1);box.style.setProperty('--progress',(i+1)/ROUNDS.length);
       var R = ROUNDS[i]; answered = false; q.textContent = R.q; picks.innerHTML = ''; say.textContent = ''; tally.hidden = true; next.hidden = true;
       bars.forEach(function (b) { b.r.setAttribute('width', 0); });
       [A, B].forEach(function (name, j) {

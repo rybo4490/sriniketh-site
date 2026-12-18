@@ -76,9 +76,9 @@ static void hills(int L,float night,float dusk,float cloud,float snow,float ligh
    if(y<0)continue;
    float v=float(y)/H;
    float grain=rnd()-.5f;
-   float crest=u<.5f?.244f:.755f;
+   float crest=mix(.244f,.755f,ease(.4f,.6f,u));
    float t=(u-crest)*W/H;
-   float rockX=xx-v*(t<0?-.56f:.48f);
+   float rockX=xx-(v-.30f)*mix(-.54f,.53f,ease(-.14f,.14f,t));
    float f=fbm(rockX*15+L*12,v*5,6,.54f);
    float cliff=fbm(rockX*55+f*4,v*12,5,.56f);
    float d=fbm(xx*29-v*14+f*2,v*9+9,5,.55f);
@@ -118,6 +118,7 @@ static void clouds(float day,float dusk,float overcast){
   image[y*W+x]=pack(blend({67,79,104},cloud,day),strength*mix(mist,1,overcast*.78f)*(.4f+.6f*day));
  }
 }
+#include "harbors.h"
 extern "C" U* render(int w,int h,int layer,float night,float dusk,float cloud,float snow,float sx){
  if(w<1||h<1||w>2688||h>960)return nullptr;
  W=w;H=h;seed=18493;
@@ -153,6 +154,11 @@ extern "C" U* render(int w,int h,int layer,float night,float dusk,float cloud,fl
    float limb=.74f+.26f*__builtin_sqrtf(maxf(0,1-r2));
    image[y*W+x]=pack(C{255,251,232}*(rock*limb),ease(1,.986f,r2));
   }
+ }
+ if(layer==5){
+  for(int i=0;i<W*H;i++)image[i]=0;
+  Port port;
+  for(int i=0;i<5;i++)port.paint(i,night);
  }
  return image;
 }

@@ -8,9 +8,9 @@ self.onmessage = async ({data}) => {
     const engine = await ready;
     const {w,h,light,grainOnly} = data;
     const layers = [];
-    for (const kind of (grainOnly ? [3] : [0,1,2,4])) {
-      const width = kind===4 ? 196 : kind===3 ? 512 : kind===0 ? Math.min(w,1280) : w;
-      const height = kind===4 ? 196 : kind===3 ? 320 : kind===0 ? Math.min(h,430) : h;
+    for (const kind of (grainOnly ? [3] : [0,1,2,4,5])) {
+      const width = kind===5 ? 2400 : kind===4 ? 196 : kind===3 ? 512 : kind===0 ? Math.min(w,1280) : w;
+      const height = kind===5 ? 400 : kind===4 ? 196 : kind===3 ? 320 : kind===0 ? Math.min(h,430) : h;
       const pointer = engine.render(width,height,kind,...light);
       if (!pointer) throw Error('Landscape dimensions');
       const buf = new Uint8ClampedArray(engine.memory.buffer,pointer,width*height*4);
