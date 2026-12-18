@@ -753,3 +753,14 @@ body[data-scene="apps"] { --accent: #7A3E8E; --accent-ink: #5F2D70; --focus: #7A
 @media(max-width:560px){
  .sailing-world .lake-port span{font-size:12px;padding:6px 8px;}
 }
+.sailing-world .routes,.river-compass{font:500 13px var(--display);background:#0b1e25ed;color:#fffaf1;border:1px solid #ffffff72;border-radius:22px;cursor:pointer;height:35px;}
+.sailing-world .routes{padding:0 10px;max-width:162px;}
+.river-compass{position:absolute;z-index:3;left:21px;bottom:65px;width:46px;height:46px;padding:0;border:2px solid #f8dfb8;box-shadow:0 2px 8px #0d354344;}
+.river-compass span{display:block;color:#ffb863;font:18px/1 sans-serif;}
+.river-compass::before{content:"N";font:10px/1 var(--mono);position:absolute;left:50%;top:0;transform:translate(-50%,-123%);text-shadow:0 1px 2px black;}
+.sailing-world .routes:focus-visible,.river-compass:focus-visible{outline:2px solid #f7ce80;}
+@media(max-width:850px){.river-compass{bottom:68px;left:15px;} .sailing-world .routes{max-width:108px;}}
+@media(max-width:590px){.sailing-world .lake-tools{gap:4px;}.sailing-world .routes{font-size:12px;max-width:94px;padding:0 4px;}.sailing-world .lake-tools button:last-child{padding:0 9px;}.sailing-world .offshore{padding:0 8px;}}
+@media(max-width:350px){.sailing-world .routes{max-width:78px;}.sailing-world .lake-tools button:last-child{font-size:12px;}}
+.sailing-world .lake-port.low-label{align-items:flex-end;}
+.sailing-world .lake-port.low-label span:after{top:auto;bottom:100%;}

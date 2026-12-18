@@ -103,9 +103,9 @@ void lamp(float x,float z,float h){
 void rect(float x,float y,float z,float w,float h,float tex){
  quad({x-w/2,y,z},{x+w/2,y,z},{x+w/2,y+h,z},{x-w/2,y+h,z},0xffffff,tex);
 }
-float coast(int i){return i==0?4:i==1?-2:i==2?0:i==3?-3:3;}
+
 void port(int i){
- float cx=(i-2)*23,sz=coast(i);offset={cx,0,sz};
+ offset={};
  box(0,-1,-6,20,1.52f,12,0x645948,2);box(0,.49f,-6,20,.15f,12,0x829057,1);
  for(int j=0;j<43;j++){
   float x=ran()*21-10.5f;
@@ -185,19 +185,6 @@ void port(int i){
  }
  offset={};
 }
-// Conifer ridges, irregular littoral margins and small moorings.
-void woods(){
- for(int j=0;j<3;j++){
-  V prev{};
-  for(int i=-92;i<=92;i++){
-   float x=1.6f*i,h=(.6f+.34f*sinf(i*.16f+j*3)+.24f*cosf(i*.39f)+ran()*.17f)*(2.5f+3.1f*j);
-   V p{x,h,-16-16*j+ran()*3};
-   if(i>-92)quad({prev.x,-3,prev.z},{x,-3,p.z},p,prev,0x335342,1);
-   for(int k=0;k<3;k++)fir(x+ran(),h-1,p.z+ran()*2,1.8f+ran()*4);
-   prev=p;
-  }
- }
-}
 // Wing roots, elbows and tips have distinct weights in the vertex pass.
 void flock(){
  for(int i=0;i<8;i++){
@@ -209,15 +196,6 @@ void flock(){
    feather({},0);feather(u+V{0,-.20f,0},1);feather({0,-.076f,0},0);
    feather(u,1);feather(u+v,2);feather(u+V{0,-.20f,0},1);
   }
- }
-}
-void bank(float x,float z){
- oval({x,-.6f,z},{9,2.4f,13},0x515646,1,16,7);
- for(int i=0;i<39;i++){
-  float dx=ran()*12-6,dz=ran()*16-8;
-  fir(x+dx,.3f,z+dz,3+ran()*8);
-  float a=i*2*PI/39;
-  oval({x+8*cosf(a),0,z+12*sinf(a)},{1.12f,.3f+ran(),1.6f},i%2?0x636257:0x454e48,1,7,4);
  }
 }
 void sailboat(float x,float z){
@@ -251,7 +229,7 @@ void shoal(float x,float z,int s){
  offset={};
 }
 void beacon(){
- offset={-61,0,13};
+ offset={};
  oval({0,.28f,0},{5.5f,1.36f,5.8f},0x626352,1);
  for(int j=0;j<7;j++){
   float b=j*1.53f+1.5f,r=2.22f-.145f*j;
@@ -270,19 +248,22 @@ void beacon(){
  box(0,15.37f,0,.091f,1.29f,.09f,slate);offset={};
 }
 void duck(){
- constexpr U shell=0xffce43,rim=0x172635,visor=0x09202c,light=0x80ffff;
+ constexpr U shell=0x3ab3f5,rim=0x172635,visor=0x09202c,light=0x80ffff;
  oval({0,.24f,-.12f},{1,.68f,1.28f},rim,3,32,16);
  oval({0,.36f,-.12f},{1.01f,.63f,1.28f},shell,3,36,16);
  oval({0,.85f,.11f},{.58f,.19f,.57f},rim,3,28,10);
  oval({0,1.47f,.14f},{.92f,.79f,.85f},shell,3,36,20);
- oval({0,1.52f,.62f},{.87f,.53f,.54f},0xa96924,3,36,20);
- oval({0,1.52f,.65f},{.85f,.5f,.54f},visor,3,36,20);
+ // Binocular lenses and orange paddle wheels on a blue shell.
  for(int s=-1;s<=1;s+=2){
-  oval({s*.35f,1.56f,1.137f},{.091f,.181f,.054f},light,5,16,9);
+  oval({s*.42f,1.56f,.79f},{.48f,.49f,.43f},rim,3,20,12);
+  oval({s*.42f,1.56f,.96f},{.38f,.38f,.31f},visor,3,20,12);
+  oval({s*.42f,1.56f,1.26f},{.095f,.16f,.044f},light,5);
+  oval({s*1.06f,.21f,-.24f},{.185f,.51f,.59f},0xff7914,3,20,14);
+  oval({s*1.2f,.21f,-.24f},{.08f,.28f,.32f},rim,3);
   oval({s*.88f,1.49f,.09f},{.14f,.29f,.28f},rim,3);
   oval({s*.98f,1.49f,.09f},{.075f,.2f,.2f},0xccdfe2,3);
-  oval({s*.92f,.38f,-.12f},{.31f,.39f,.86f},0x394b50,3,24,12);
-  oval({s*.98f,.44f,-.08f},{.266f,.33f,.8f},shell,3,24,12);
+  oval({s*.86f,.44f,-.12f},{.31f,.39f,.86f},0x394b50,3,24,12);
+  oval({s*.92f,.51f,-.08f},{.266f,.33f,.8f},shell,3,24,12);
   for(int k=0;k<3;k++)box(s*(.87f+.057f*k),.29f,.65f-k*.06f,.033f,.18f,.055f,rim);
  }
  oval({0,1.028f,1.058f},{.49f,.138f,.45f},0xc95a18,3,26,10);
@@ -292,62 +273,192 @@ void duck(){
  oval({-.65f,2.64f,0},{.117f,.117f,.117f},0xff4933,5);
  box(0,.32f,1.135f,.49f,.15f,.064f,rim);
  for(int i=-1;i<=1;i++)box(.13f*i,.36f,1.177f,.078f,.066f,.02f,light,5);
-}
-static float out[16],x,z,dx,dz,turn=1;
-extern "C" {
-Vertex *init(){
- count=0;seed=11831;offset={};woods();flock();
- for(int i=0;i<5;i++){
-  port(i);
-  for(int k=0;k<29;k++)fir((i-2)*23+ran()*19-9.5f,.51f,coast(i)-8.6f-ran()*3,2+ran()*6.7f);
- }
+
+ // Backpack, instrument panel, radio and segmented battery gauge seen from astern.
+ box(0,.14f,-1.09f,1.2f,.93f,.41f,0x112d42,3);
+ box(0,.23f,-1.29f,1.02f,.77f,.14f,0x237bb9,3);
+ box(0,.39f,-1.37f,.76f,.34f,.04f,0x102732);
+ for(int i=0;i<4;i++)box(-.248f+.165f*i,.46f,-1.405f,.12f,.18f,.04f,i?0x43f6e2:0xff8c27,5);
  for(int s=-1;s<=1;s+=2){
-  for(int k=0;k<4;k++)bank(s*(64+k*3),k*17-4);
-  sailboat(s*53,17);sailboat(s*34,6);
-  shoal(22*s,53,s);shoal(39*s,32,s);
-  for(int k=0;k<3;k++){
-   float x=s*(15+k*11),z=22-k*3;
-   oval({x,.05f,z},{.33f,.42f,.33f},0xa83b23,3,9,5);
-   box(x,.29f,z,.14f,.48f,.14f,cream);box(x,.74f,z,.16f,.11f,.16f,gold,5);
+  box(s*.515f,.33f,-1.35f,.086f,.65f,.062f,0xa1d6ed,3);
+  box(.63f*s,.29f,-1.07f,.134f,.38f,.23f,0xf07526,3);
+ }
+ for(int i=-2;i<=2;i++)box(i*.11f,1.42f,-.704f+.015f*i*i,.051f,.18f,.027f,0x084d79);
+}
+// The centreline winds around an island. Polar coordinates make one continuous
+// navigable loop, while boat motion and the chase camera use Cartesian metres.
+constexpr float tau=PI*2;
+float wrap(float a){return atan2f(sinf(a),cosf(a));}
+float mid(float a){return 75-5*cosf(3*a)+2*sinf(5*a);}
+float width(float a){return 18+1.6f*cosf(4*a);}
+V radial(float a){return {sinf(a),0,cosf(a)};}
+V river(float a,float across){return radial(a)*(mid(a)+across);}
+float sites[]={.42f,.69f,2.44f,3.78f,5.56f};
+float side(int i){return i%2?-1.f:1.f;}
+V landing(int i){float a=sites[i];return river(a,side(i)*(width(a)-1.8f));}
+V front(int i){return radial(sites[i]+(i==1?-.79f:i==0?.37f:0))*(-side(i));}
+V right(V n){return {n.z,0,-n.x};}
+void orient(int from,V center,V n){
+ V u=right(n);
+ auto rotate=[&](V a){return u*a.x+n*a.z+V{0,a.y,0};};
+ for(int j=from;j<count;j++){
+  Vertex &v=mesh[j];v.p=center+rotate(v.p);v.n=rotate(v.n);
+ }
+}
+void crossing(float a){
+ int start=count;
+ for(int k=-1;k<=1;k+=2){
+  for(int i=-1;i<=1;i+=2){
+   float x=i*15.f,z=k*1.8f;
+   box(x,-2,z,1.1f,15,1.05f,0x683729,2);
+   box(x,12.9f,z,1.36f,.49f,1.36f,cream);
+   box(x,-1,z,1.65f,5,1.7f,0x6d6960,1);
+   beam({x,12.96f,z},{i*22.f,6.22f,z},.125f,slate);
+  }
+  for(int i=-15;i<15;i++){
+   float y=8.15f+i*i*.021f,z=k*1.8f;
+   beam({float(i),y,z},{i+1.f,8.15f+(i+1)*(i+1)*.021f,z},.117f,slate);
+   box(i,6.42f,z,.061f,y-6.42f,.065f,slate);
+  }
+  box(0,6.3f,k*1.8f,48,.36f,.28f,0xab5330);
+  box(0,7.18f,k*1.8f,48,.12f,.18f,wood);
+ }
+ box(0,6.15f,0,48,.18f,3.6f,wood);
+ orient(start,river(a,0),right(radial(a)));
+}
+void valley(){
+ constexpr int N=260;
+ for(int k=-1;k<=1;k+=2){
+  V prev[5];
+  for(int j=0;j<=N;j++){
+   float a=j*tau/N;
+   bool pier=false;
+   for(int i=0;i<5;i++)if(k==side(i)&&__builtin_fabsf(wrap(a-sites[i]))<.207f)pier=true;
+   V edge=river(a,k*(width(a)+.46f*sinf(37*a)));
+   V normal=radial(a)*float(k);
+   V layer[]={edge+V{0,-1.2f,0},edge+V{0,.29f+.15f*cosf(a*31),0},
+    edge+normal*4+V{0,pier?.4f:1.8f+1.1f*sinf(12*a),0},
+    edge+normal*14+V{0,pier?1.5f:5+2.3f*sinf(18*a),0},
+    edge+normal*34+V{0,7+3*sinf(8*a)+2*sinf(22*a),0}};
+   for(int l=0;l<5;l++){
+    if(j&&l)quad(prev[l-1],prev[l],layer[l],layer[l-1],l==1?0x675d4a:l==2?0x838251:l==3?0x445f3e:0x29483b,1);
+   }
+   for(int l=0;l<5;l++)prev[l]=layer[l];
+   if(!pier){
+    oval(edge,{1.15f+ran(),.2f+ran()*.64f,1.4f},j%2?0x786e5c:0x504f49,1,6,3);
+    if(j%8==0){int start=count;offset={};house(0,-7,4,3+ran()*2,5,j%3?0xd6be90:0xb35738,slate);orient(start,edge,normal*-1);}
+    else fir(layer[2].x,layer[2].y-.66f,layer[2].z,2+ran()*6);
+   }
+   for(int l=0;l<3;l++){
+    float d=ran(),h=2.2f+ran()*6;V p=layer[3]*(1-d)+layer[4]*d;
+    fir(p.x+ran(),p.y-1,p.z+ran(),h);
+   }
   }
  }
- beacon();robot=count;duck();return mesh;
+ for(int i=0;i<5;i++){
+  int start=count;port(i);orient(start,landing(i),front(i));
+ }
+ for(float a=.12f;a<tau;a+=.47f){
+  int k=sinf(8*a)>0?1:-1;bool safe=true;
+  for(int i=0;i<5;i++)if(__builtin_fabsf(wrap(sites[i]-a))<.24f&&k==side(i))safe=false;
+  if(!safe)continue;
+  int start=count;shoal(0,0,k);orient(start,river(a,k*(width(a)-1.5f)),radial(a)*float(-k));
+ }
+ for(float a=1.22f;a<tau;a+=1.38f){V p=river(a,11);sailboat(p.x,p.z);}
+ int start=count;beacon();orient(start,river(1.19f,18),radial(1.19f)*-1);
+ crossing(1.46f);crossing(4.86f);flock();
+}
+static float out[48],yaw,thrust,elapsed,duration,fromA,arc,fromR,fromYaw,fromZoom,zoom;
+static V boat;
+static int route;
+constexpr float launch=1.56f;
+extern "C" {
+Vertex *init(){
+ count=0;seed=11831;offset={};valley();robot=count;duck();
+ boat=river(0,0);yaw=launch;route=-1;thrust=zoom=0;elapsed=duration=1;fromYaw=launch;
+ for(int i=0;i<5;i++){
+  V b=landing(i),n=front(i);
+  out[16+4*i]=b.x;out[17+4*i]=b.z;out[18+4*i]=n.x;out[19+4*i]=n.z;
+ }
+ return mesh;
 }
 int split(){return robot;}
 int total(){return count;}
-float *step(float dt,float target,float distance,float w,float h,int snap,int full){
- // Track the boat in world space. Pull back in transit between separated docks.
- float travel=snap?0:clamp(__builtin_fabsf(target-x)/28,0,1);
- float wanted=distance+(1-distance)*travel*.67f;
- if(snap){x=target;z=distance;dx=dz=0;}
- for(int j=0;j<8;j++){
-  float t=dt/8;
-  dx+=((target-x)*33-11.4f*dx)*t;dz+=((wanted-z)*37-12.3f*dz)*t;
-  x+=dx*t;z+=dz*t;
+void go(int i){
+ route=i;fromA=atan2f(boat.x,boat.z);fromR=sqrtf0(boat.x*boat.x+boat.z*boat.z)-mid(fromA);
+ fromYaw=yaw;fromZoom=zoom;elapsed=0;
+ arc=wrap((i<0?0:sites[i])-fromA);
+ duration=1.55f+__builtin_fabsf(arc)*1.22f;
+}
+float *step(float dt,float w,float h,int snap,int full,float turn,float advance,float swipe,float paddle){
+ float wide=clamp((w/h-.91f)*2.45f,0,1);
+ float f=__builtin_fmaxf(w*.58f,h*.735f);
+ float anchor=mix(.786f,.797f,wide);
+ float margin=full?.128f:clamp((w<600?119.f:84.f)/h,.15f,.29f);
+ float nearH=.445f;
+ float scale=__builtin_fminf(w/mix(10.55f,21.7f,wide),h*(nearH+(anchor-nearH)*.49f-margin)/6.62f);
+ float depth=f/scale;
+ float follow=depth*.49f,berth=1.45f+depth-follow;
+ float offsetX=(1-wide)*5;
+ if(turn||advance||swipe||paddle)route=-2;
+ if(route!=-2){
+  elapsed=snap?duration:clamp(elapsed+dt,0,duration);
+  float t=elapsed/duration,u=t*t*(3-2*t),a=fromA+arc*u;
+  float fade=clamp((t-.53f)*2.13f,0,1);fade=fade*fade*(3-2*fade);
+  float first=clamp(t*3,0,1);first=first*first*(3-2*first);
+  V target=river(0,0);float heading=launch;
+  if(route>=0){
+   V n=front(route);
+   target=landing(route)+n*berth+right(n)*offsetX;
+   heading=atan2f(-n.x,n.z);
+  }
+  float path=a+(arc>=0?PI/2:-PI/2);
+  float cruise=clamp(__builtin_fabsf(arc)*1.6f,0,1);
+  float turnIn=wrap(fromA+(arc>=0?PI/2:-PI/2)-fromYaw);
+  float course=turnIn+arc*u;
+  float turnOut=wrap(heading-fromYaw-turnIn-arc);
+  float delta=course*first+turnOut*fade;
+  yaw=fromYaw+(cruise>.5f?delta:wrap(heading-fromYaw)*u);
+  float near= mix(u,fade,cruise);
+  V pathPos=river(a,fromR*(1-first));
+  boat=pathPos*(1-near)+target*near;
+  zoom=mix(fromZoom,0,first)+(route<0?0:near);
+  thrust=sinf(PI*t);
+ }else{
+  zoom=snap?0:mix(zoom,0,clamp(dt*5,0,1));
+  yaw=wrap(yaw+turn*dt*1.82f+swipe);
+  thrust=mix(thrust,advance,clamp(dt*8,0,1));
+  V v{sinf(yaw),0,-cosf(yaw)};
+  boat=boat+v*(thrust*dt*16+paddle);
+  float a=atan2f(boat.x,boat.z),l=sqrtf0(boat.x*boat.x+boat.z*boat.z);
+  float limit=width(a)-5;
+  for(int i=0;i<5;i++)if(__builtin_fabsf(wrap(a-sites[i]))<.23f&&(l-mid(a))*side(i)>0)limit=width(a)-9;
+  boat=river(a,clamp(l-mid(a),-limit,limit));
+  for(int i=0;i<5;i++){
+   V p=boat-landing(i),n=front(i);
+   float x=p.x*n.z-p.z*n.x,z=p.x*n.x+p.z*n.z;
+   if(__builtin_fabsf(x)<10.6f&&z<6.5f&&z>-9)boat=boat+n*(6.5f-z);
+  }
  }
- z=clamp(z,0,1.56f);int i=int(clamp(x/23+2.5f,0,4));
- float side=clamp((x-(i-2)*23)/11.5f,-1,1);
- float sz=mix(coast(i),4,side*side);
- float approach=clamp(z,0,1);
- float wide=clamp((w/h-.94f)*2.4f,0,1);
- float f=__builtin_fmaxf(w*.72f,h*.84f);
- float anchor=mix(.79f,.807f,wide);
- float horizon=mix(mix(.49f,.39f,wide),mix(.37f,.34f,wide),approach);
- // Fit the whole result board below the overlaid header and above the boat.
- float margin=full?.105f:clamp((w<600?118.f:84.f)/h,.148f,.29f);
- float minDepth=1.45f+((anchor-horizon)*5.35f+6.62f*f/h)/(anchor-margin);
- float nearScale=__builtin_fminf(w/mix(11.2f,22.f,wide),f/minDepth);
- float farScale=__builtin_fminf(__builtin_fmaxf(w/126,__builtin_fminf(w/68,8.f)),h/27);
- float cx=x+mix(5,0,wide)*(1-approach),cz=mix(sz+f/nearScale,f/farScale,approach)+(z-approach)*69;
- float bz=mix(sz+6.8f,cz*.53f,approach);
-
- float cy=(anchor-horizon)*h*(cz-bz)/f;
- float size=clamp(h*.162f,48,mix(76,112,wide))*(cz-bz)/(f*2.7f);
- out[0]=cx;out[1]=cy;out[2]=cz;out[3]=f;out[4]=horizon;out[5]=cx+clamp(dx*.025f,-2.2f,2.2f);
- out[6]=bz;out[7]=size;if(dx>1)turn=1;else if(dx<-1)turn=-1;
- float a=clamp(dx*.028f,-1.15f,1.15f);
- out[8]=mix(a,turn<0?-2.46f:2.05f,clamp(-dz*.92f,0,1));
- out[9]=z;out[10]=x;out[11]=anchor;out[12]=clamp(__builtin_fabsf(dz)+__builtin_fabsf(dx)*.08f,0,1);
+ V v{sinf(yaw),0,-cosf(yaw)};
+ float dist=mix(10.5f,follow,zoom),hz=mix(.365f,nearH,zoom);
+ V eye=boat-v*dist;
+ // Retract the camera at the water's edge instead of clipping through the bank.
+ for(int k=0;k<12;k++){
+  float a=atan2f(eye.x,eye.z),r=sqrtf0(eye.x*eye.x+eye.z*eye.z);
+  bool clear=__builtin_fabsf(r-mid(a))<width(a)-2;
+  if(route==-2)for(int i=0;i<5;i++){
+   V p=eye-landing(i),n=front(i);
+   if(__builtin_fabsf(p.x*n.z-p.z*n.x)<11 && p.x*n.x+p.z*n.z<3 && p.x*n.x+p.z*n.z>-12)clear=false;
+  }
+  if(clear)break;
+  dist*=.85f;eye=boat-v*dist;
+ }
+ out[0]=eye.x;out[1]=(anchor-hz)*h*dist/f;out[2]=eye.z;
+ out[3]=f;out[4]=hz;out[5]=boat.x;out[6]=boat.z;
+ out[7]=clamp(h*.185f,48,mix(85,138,wide))*dist/(f*2.68f);
+ out[8]=yaw;out[9]=zoom;out[10]=route;out[11]=anchor;out[12]=__builtin_fabsf(thrust);
+ out[13]=v.x;out[14]=v.z;out[15]=dist;
  return out;
 }
 }
