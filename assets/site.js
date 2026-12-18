@@ -192,3 +192,27 @@
     apply(document.querySelector('.chip[data-theme="' + h + '"]') ? h : 'all');
   });
 })();
+
+// A reusable C++-generated surface for the five interactive research headers.
+document.addEventListener('DOMContentLoaded', function () {
+  const cards = document.querySelectorAll('.scene, .doors a[data-scene]');
+  if (!cards.length || !window.Worker || !window.WebAssembly) return;
+  const grain = new Worker('assets/alpine-worker.js?v=49');
+  grain.onerror = () => grain.terminate();
+  grain.onmessage = function ({data}) {
+    grain.terminate();
+    if (data.failed) return;
+    const tile = data.layers[0];
+    for (const card of cards) {
+      const surface = document.createElement('canvas');
+      surface.className='material';
+      surface.setAttribute('aria-hidden','true');
+      surface.width=tile.width; surface.height=tile.height;
+      surface.getContext('2d').drawImage(tile,0,0);
+      card.appendChild(surface);
+      card.dataset.renderer='cpp';
+    }
+    tile.close();
+  };
+  grain.postMessage({grainOnly:true,light:[0,0,0,0,0]});
+});
