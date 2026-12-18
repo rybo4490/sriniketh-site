@@ -3,6 +3,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     var cv = document.getElementById('sky'); if (!cv) return;
     var ctx = cv.getContext('2d'), RAD = Math.PI / 180, W = 0, H = 0, dpr = 1;
+    let lake=null;
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var header = document.querySelector('.site-header');
     function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -63,7 +64,7 @@
     if (inArtifact()) picker(); else setTimeout(function () { if (inArtifact()) picker(); }, 1500);
 
     function size() { if(duck)duck.px=null; if (header) document.documentElement.style.setProperty('--hdr', header.offsetHeight + 'px'); dpr = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-    function geo() { var top = (header ? header.offsetHeight : 58) + 28, hor = H * .49; return { top: top, hor: hor, arc: Math.max(8,hor - top), span: Math.min(.8, .9 - 90 / Math.max(W, 320)) }; }
+    function geo() { var top = (header ? header.offsetHeight : 58) + 28, hor = H * (lake ? .342 : .49); return { top: top, hor: hor, arc: Math.max(8,hor - top), span: Math.min(.8, .9 - 90 / Math.max(W, 320)) }; }
     function wrap(h) { return ((h + 36) % 24) - 12; }
     function sunAt(t) { var g = geo(), a = S.alt(t), amax = S.alt(S.noon); return { x: (.5 + wrap(t - S.noon) / S.dayLen * g.span) * W, y: g.hor - Math.sin(a * RAD) / Math.sin(amax * RAD) * g.arc, a: a }; }
     function moonAt(t) { var g = geo(), tm = (t + 12) % 24, a = S.alt(tm, true), amax = S.alt(S.noon, true); return { x: (.5 + wrap(tm - S.noon) / (24 - S.dayLen) * g.span) * W, y: g.hor - Math.sin(a * RAD) / Math.sin(amax * RAD) * g.arc * .86, a: a }; }
@@ -97,7 +98,7 @@
     function frame(ts) {
       requestAnimationFrame(frame);
       if ((!onScreen&&!expanded()) || document.hidden) return;
-      if (ts - last < (reduce && !pan ? 1000 : 35) && !drag) return;
+      if (ts - last < (reduce && !pan ? 1000 : lake ? 15 : 35) && !drag) return;
       draw(ts);
     }
     function draw(ts) {
@@ -179,7 +180,7 @@
     const sea=()=>H*(expanded()?.685:.721);
     let lastPoint=null;
     cv.addEventListener('pointermove',e=>{
-      if(e.pointerType!=='mouse'||pan||drag)return;
+      if(lake||e.pointerType!=='mouse'||pan||drag)return;
       const rect=cv.getBoundingClientRect();
       if(e.clientY-rect.top>sea()&&(!lastPoint||Math.abs(lastPoint-e.clientX)>4)){
         lastPoint=e.clientX;navigate(e);
@@ -192,11 +193,13 @@
       b.addEventListener('click',run);tools.appendChild(b);return b;
     }
     function voyage(o,center){
+      if(lake)return;
       berth=o;manual=null;userTime=performance.now();hot=o;
       if(center)goal=limit(o.fx);
       if(reduce){camera=goal;lakeX=o.fx;draw(performance.now());}
     }
     function sail(d){
+      if(lake)return lake.next(d);
       const idx=berth?ports.indexOf(berth):d>0?Math.floor((camera-.1)*5+.0001):Math.ceil((camera-.1)*5-.0001);
       voyage(ports[(idx+d+5)%5],true);
     }
@@ -207,6 +210,7 @@
       document.documentElement.classList.toggle('lake-open',on);
       for(const el of document.querySelectorAll('body > header,body > main,body > footer'))el.inert=on;
       if(chip){chip.remove();chip=null;}
+      if(lake)lake.expand(on);
       size();camera=goal=limit(berth?berth.fx:camera);draw(performance.now());
     });
     expand.setAttribute('aria-expanded','false');
@@ -246,6 +250,7 @@
       manual=Math.max(.04,Math.min(.96,camera+(p.x-W*.5)/span()));berth=null;userTime=performance.now();
     }
     band.addEventListener('pointerdown',e=>{
+      if(lake)return;
       moved=false;
       if(drag||e.target.closest('button,.wx-pick')||e.button!==0)return;
       pan={x:e.clientX,y:e.clientY,c:camera,id:e.pointerId};
@@ -300,6 +305,11 @@
       ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
     }
     function shore(time,dt,night,dusk,sun,moon){
+      if(lake){
+        if(landscape.length)ctx.drawImage(landscape[1],0,0,landscape[1].width,landscape[1].height*.778,(-.12-lake.shift())*W,0,1.24*W,H*.48);
+        lake.frame(W,H,time,dt,night,dusk,night>.5?moon.x:sun.x);
+        return;
+      }
       camera=limit(camera);goal=limit(goal);
       camera+= (goal-camera)*(reduce?1:1-Math.exp(-7*dt));
       const level=sea(),clock=reduce?0:time,u=unit(),rr=rng(1145);
@@ -348,10 +358,10 @@
         ctx.drawImage(mirror,0,sy,cv.width,2,ofs-18,line+y,cv.width+36,2);
       }
       ctx.restore();
-      let lake=ctx.createLinearGradient(0,level,0,H);
-      lake.addColorStop(0,rgb(mix([41,93,102],[7,21,30],night),.32));
-      lake.addColorStop(1,rgb(mix([12,63,76],[3,12,23],night),.78));
-      ctx.fillStyle=lake;ctx.fillRect(0,level,W,H-level);
+      let wash=ctx.createLinearGradient(0,level,0,H);
+      wash.addColorStop(0,rgb(mix([41,93,102],[7,21,30],night),.32));
+      wash.addColorStop(1,rgb(mix([12,63,76],[3,12,23],night),.78));
+      ctx.fillStyle=wash;ctx.fillRect(0,level,W,H-level);
       const light=night>.55?moon:sun;
       for(let i=0;i<Math.min(W*1.5,2300);i++){
         const f=rr(),y=level+(H-level)*f,x=W*rr(),pulse=.5+.5*Math.sin(clock*(1+rr()*2)+i);
@@ -393,7 +403,7 @@
 
     function clamp2(v, a, b) { return Math.max(a, Math.min(b, v)); }
     var chip = document.createElement('span'); chip.className = 'cue cue-sky'; chip.setAttribute('aria-hidden', 'true'); cv.parentNode.appendChild(chip);
-    function placeChip() { if (!chip) return; var o = cv._sun || cv._moon; if (!o) { chip.style.opacity = 0; return; } chip.style.opacity = ''; chip.textContent = cv._sun ? 'Drag the sun' : 'Drag the moon'; chip.style.left = clamp2(o.x, 70, Math.max(70, W - 70)) + 'px'; chip.style.top = (o.y + o.r + 9) + 'px'; if(o.y>H*.39 || W<520)chip.style.opacity='0'; }
+    function placeChip() { if (!chip) return; var o = cv._sun || cv._moon; if (!o) { chip.style.opacity = 0; return; } chip.style.opacity = ''; chip.textContent = cv._sun ? 'Drag the sun' : 'Drag the moon'; chip.style.left = clamp2(o.x, 70, Math.max(70, W - 70)) + 'px'; chip.style.top = (o.y + o.r + 9) + 'px'; if(lake||o.y>H*.39 || W<520)chip.style.opacity='0'; }
 
     function pos(e) { var b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
     function hit(e) { var p = pos(e), best = null, th = null; [['sun', cv._sun], ['moon', cv._moon]].forEach(function (o) { if (!o[1]) return; var dd = Math.hypot(p.x - o[1].x, p.y - o[1].y); if (dd < (th ? o[1].r : Math.max(30, o[1].r * 1.6))) best = o[0]; }); return best; }
@@ -416,5 +426,8 @@
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { onScreen = en[0].isIntersecting; }).observe(cv);
     if(window.ResizeObserver)new ResizeObserver(()=>{if(cv.clientWidth!==W||cv.clientHeight!==H){size();draw(performance.now());}}).observe(cv);
     size(); draw(performance.now()); requestAnimationFrame(frame); window.__skyDraw = function () { draw(performance.now()); }; window.__skyStep = function (n) { for (var q = 0; q < n; q++) draw(Math.max(last, performance.now()) + 33); }; loadWx();
+    if(window.createVoyage)window.createVoyage({band,ports,bar,tools,cv,expanded,dragging:()=>!!drag,reduce,
+      redraw:()=>draw(performance.now()),fail:()=>{lake=null;draw(performance.now());}
+    }).then(v=>{lake=v;pan=null;moved=false;draw(performance.now());}).catch(e=>console.warn('3D lake unavailable',e));
   });
 })();

@@ -717,3 +717,39 @@ body[data-scene="apps"] { --accent: #7A3E8E; --accent-ink: #5F2D70; --focus: #7A
 .lake-port:focus-visible span {outline:3px solid #144c4c;outline-offset:2px;}
 @media(max-width:509px){.lake-port span {font-size:12px;}}
 @media(max-width:370px){.lake-tools button {min-width:35px;height:35px;} .lake-tools button:last-child{padding:0 11px;}}
+
+/* Full-width lake and accessible paper signs projected from world space. */
+:root {--sky-h:clamp(490px,65svh,820px);}
+.lake-world {position:absolute;inset:0;pointer-events:none;}
+.sailing-world [hidden]{display:none!important;}
+.sailing-world .lake-port{cursor:pointer;}
+.sailing-world .lake-port span{white-space:nowrap;}
+.sailing-world.wide-world :is(#sky,.lake-port){touch-action:none;}
+.sailing-world .lake-tools{right:24px;}
+.lake-tools .offshore{border-radius:20px;font:500 13px var(--display);padding:0 14px;}
+.pilot,.piloting{position:absolute;z-index:2;pointer-events:none;color:#fff9e7;letter-spacing:.025em;text-shadow:0 1px 3px #12262e;font:500 13px var(--display);}
+.pilot{left:50%;transform:translateX(-50%);border:1px solid #ffdb8b88;border-radius:20px;background:#0d2429df;padding:3px 12px;}
+.piloting{bottom:22px;left:24px;background:#10242bb0;padding:6px 12px;border-radius:15px;}
+.finding{box-sizing:border-box;position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;background:linear-gradient(120deg,#fff0cc,#f6dfac);padding:.73em .95em;line-height:1.22;text-align:left;color:#132f31!important;font-family:var(--display);text-decoration:none!important;box-shadow:inset 0 0 0 .085em #59442e,inset 0 0 0 .2em #d69d58;}
+.finding strong{font:600 1.32em/1.03 Georgia,serif;}
+.finding span{font:500 .93em/1.25 var(--display);}
+.finding b{font-size:.79em;line-height:1.1;color:#fff7e2;background:#174a48;padding:.48em .8em;border-radius:.3em;}
+.finding:is(:focus-visible,:hover) b{background:#953816;}
+@media(max-width:850px){.piloting{display:none;}.sailing-world .lake-tools{right:12px;}}
+@media(max-width:590px){
+ :root{--sky-h:clamp(470px,62svh,670px);}
+ .sailing-world .lake-tools{left:0;right:0;justify-content:center;}
+ .sailing-world .lake-tools button{height:34px;min-width:34px;}
+ .lake-tools .offshore{padding:0 10px;}
+ .pilot{font-size:11px;}
+}
+.sailing-world.at-shore :is(.wx-pick,.sky-wx){display:none;}
+@media(max-height:490px) and (orientation:landscape){
+ :root{--sky-h:100svh;}
+ .sailing-world .sky-wx,.sailing-world .piloting{display:none;}
+ .sailing-world .lake-tools{bottom:7px;}
+ .sailing-world .lake-tools button{height:32px;min-width:32px;}
+}
+@media(max-width:560px){
+ .sailing-world .lake-port span{font-size:12px;padding:6px 8px;}
+}
