@@ -764,3 +764,5 @@ body[data-scene="apps"] { --accent: #7A3E8E; --accent-ink: #5F2D70; --focus: #7A
 @media(max-width:350px){.sailing-world .routes{max-width:78px;}.sailing-world .lake-tools button:last-child{font-size:12px;}}
 .sailing-world .lake-port.low-label{align-items:flex-end;}
 .sailing-world .lake-port.low-label span:after{top:auto;bottom:100%;}
+
+@media(max-width:380px){.site-header .nav:has(a[href="/revisions/"]){flex-wrap:wrap;gap:1px}.site-header .nav:has(a[href="/revisions/"]) a{padding-inline:5px}}
